@@ -4,5 +4,5 @@ window.WEDDING_CONFIG = {
   weddingDate: '2027-06-12T16:45:00+02:00',
   location: 'Pałac Alexandrinum',
   // URL wdrożenia Google Apps Script zakończony /exec (instrukcja w README.md).
-  appsScriptUrl: 'https://script.google.com/macros/s/AKfycbwx-2sa26juRBmftYOrMvfAksyWqzZaxL3e_Yl9BWFUbjG_iMjV2qN340j3oCgmWUJZ/exec'
+  appsScriptUrl: 'https://script.google.com/macros/s/AKfycbz5ue4c9vf_pHYPGjWcPrjrt6G2JfCizZrsjvaVYzY5dptNSvbbSZWLmPix91jQMFhc/exec'
 };
