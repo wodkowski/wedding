@@ -20,19 +20,6 @@
   const stayDialog = document.getElementById('stay-dialog');
   let pendingStayCard = null;
   let stayDeclined = false;
-  const roomPartners = new Map();
-  const usesStay = card => valueOf(card,'attendance') === 'yes' && valueOf(card,'stay') === 'yes';
-  function unpair(card) {
-    const partner = roomPartners.get(card);
-    roomPartners.delete(card);
-    if (partner && roomPartners.get(partner) === card) roomPartners.delete(partner);
-  }
-  function pair(card,partner) {
-    unpair(card);
-    if (!partner) return;
-    unpair(partner);
-    roomPartners.set(card,partner); roomPartners.set(partner,card);
-  }
   let pendingReview = null;
   let sending = false;
   const submitButton = form.querySelector('button[type=submit]');
@@ -109,9 +96,6 @@
   }
   function sync() {
     const current = cards();
-    for (const [card,partner] of roomPartners) {
-      if (!current.includes(card) || !current.includes(partner) || !usesStay(card) || !usesStay(partner)) unpair(card);
-    }
     addPersonButton.hidden = false;
     removePersonButton.hidden = current.length <= 1;
     current.forEach((card,index) => {
@@ -136,31 +120,7 @@
       const digits = phone.value.replace(/\D/g,'');
       phone.setCustomValidity(missingContact ? 'Podaj e-mail lub numer telefonu.' : phone.value.trim() && (!/^[+\d\s().-]+$/.test(phone.value) || digits.length < 7 || digits.length > 15) ? 'Podaj poprawny numer telefonu (7–15 cyfr).' : '');
       [email,phone].forEach(el => { if (el.classList.contains('is-error')) updateFieldError(el); });
-      const roomChoice = card.querySelector('[data-room-choice]');
-      const roomHelp = card.querySelector('[data-room-help]');
-      const stays = attending && valueOf(card,'stay') === 'yes';
-      const shared = card.querySelector('[data-field="room"][value="shared"]');
-      const own = card.querySelector('[data-field="room"][value="own"]');
-      const candidates = current.filter(other => other !== card && usesStay(other));
-      const partner = roomPartners.get(card);
-      const picker = card.querySelector('[data-room-partner]');
-      roomChoice.hidden = current.length < 2 || !stays;
-      shared.disabled = !stays || !candidates.length;
-      own.disabled = !stays;
-      shared.checked = Boolean(partner);
-      own.checked = !partner;
-      picker.replaceChildren(...candidates.map(other => {
-        const option = document.createElement('option');
-        option.value = other.dataset.key;
-        const name = [valueOf(other,'firstName'),valueOf(other,'lastName')].filter(Boolean).join(' ');
-        option.textContent = 'Gość '+(current.indexOf(other)+1)+(name ? ' — '+name : '');
-        return option;
-      }));
-      if (partner) picker.value = partner.dataset.key;
-      picker.disabled = !partner || !stays;
-      picker.closest('[data-partner-label]').hidden = !partner;
-      card.querySelector('[data-shared-label]').textContent = partner ? 'Wspólny pokój z Gościem '+(current.indexOf(partner)+1) : 'Wspólny pokój';
-      roomHelp.textContent = !candidates.length ? 'Wspólny pokój jest dostępny, gdy inny gość w zgłoszeniu korzysta z noclegu.' : 'Wybierz osobę do wspólnego pokoju. Jej odpowiedź zaktualizuje się automatycznie.';
+
     });
     const attendees = current.filter(card => valueOf(card,'attendance') === 'yes').length;
     document.getElementById('people-summary').textContent = `Osób w zgłoszeniu: ${current.length} · Potwierdza obecność: ${attendees}`;
@@ -189,16 +149,11 @@
       el.insertAdjacentElement('afterend',error);
       el.setAttribute('aria-describedby',error.id);
     });
-    const roomHelp = card.querySelector('[data-room-help]');
-    roomHelp.id = `person-${counter}-room-help`;
-    card.querySelectorAll('[data-field="room"]').forEach(el => el.setAttribute('aria-describedby',`${el.closest('[data-radio-group]').id}-error ${roomHelp.id}`));
     card.querySelector('[data-remove]').addEventListener('click',() => {
       markDirty(); card.remove(); sync();
       (cards().at(-1)?.querySelector('input') || addPersonButton).focus();
     });
-    const previous = cards();
     list.append(card);
-    if (previous.length === 1 && usesStay(previous[0])) pair(previous[0],card);
     markDirty(); sync();
     if (focus) field(card,'firstName').focus();
   }
@@ -213,13 +168,6 @@
   });
   function onEdit(event) {
     markDirty();
-    if (event.type === 'input' && (event.target.dataset.field === 'room' || event.target.matches('[data-room-partner]'))) return;
-    const card = event.target.closest('.person-card');
-    if (event.target.dataset.field === 'room' && event.target.checked) {
-      const partner = cards().find(other => other !== card && usesStay(other) && !roomPartners.has(other)) || cards().find(other => other !== card && usesStay(other));
-      pair(card,event.target.value === 'shared' ? partner : null);
-    }
-    if (event.target.matches('[data-room-partner]')) pair(card,cards().find(other => other.dataset.key === event.target.value));
     if (event.target.dataset.field === 'stay' && event.target.value === 'no' && event.target.checked) {
       if (event.type === 'change') {
         pendingStayCard = event.target.closest('.person-card');
@@ -237,7 +185,6 @@
     stayDialog.close();
   });
   stayDialog.addEventListener('close',() => {
-    if (stayDeclined && pendingStayCard) unpair(pendingStayCard);
     if (pendingStayCard && !stayDeclined) {
       const yes = field(pendingStayCard,'stay');
       yes.checked = false;
@@ -253,10 +200,7 @@
   function serialize() {
     return cards().filter(card => !card.hidden).map(card => {
       const data = {};
-      card.querySelectorAll('[data-field]').forEach(el => { if (el.dataset.field !== 'room' && !el.disabled && (el.type !== 'radio' || el.checked)) data[el.dataset.field] = el.dataset.field === 'stay' ? valueOf(card,'stay') : el.value; });
-      const partner = roomPartners.get(card);
-      data.sharedRoom = Boolean(partner);
-      if (partner) data.roomWith = cards().indexOf(partner)+1;
+      card.querySelectorAll('[data-field]').forEach(el => { if (!el.disabled && (el.type !== 'radio' || el.checked)) data[el.dataset.field] = el.dataset.field === 'stay' ? valueOf(card,'stay') : el.value; });
       return data;
     });
   }
@@ -277,7 +221,6 @@
         ['Telefon',person.phone || 'Nie podano'],
         ['Menu',attending ? menus[person.menu] : 'Nie dotyczy'],
         ['Nocleg',attending ? stays[person.stay] : 'Nie dotyczy'],
-        ['Pokój',attending && person.stay === 'yes' ? person.sharedRoom ? `Wspólny z Gościem ${person.roomWith}` : 'Własny pokój' : 'Nie dotyczy'],
         ['Alergie',attending ? person.allergies || 'Brak informacji' : 'Nie dotyczy'],
         ['Uwagi',person.notes || 'Brak']
       ].forEach(([label,value]) => {

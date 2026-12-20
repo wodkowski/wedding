@@ -46,11 +46,6 @@ function doPost(e) {
         if (!Object.prototype.hasOwnProperty.call(menus,person.menu)) missing.push('menu');
         if (!Object.prototype.hasOwnProperty.call(stays,person.stay)) missing.push('stay');
       }
-      if (person.sharedRoom != null && typeof person.sharedRoom !== 'boolean') missing.push('sharedRoom');
-      if (person.sharedRoom === true) {
-        const partner = Number.isInteger(person.roomWith) ? data.people[person.roomWith-1] : null;
-        if (!partner || person.roomWith === index+1 || person.attendance !== 'yes' || person.stay !== 'yes' || partner.attendance !== 'yes' || partner.stay !== 'yes' || partner.sharedRoom !== true || partner.roomWith !== index+1) missing.push('sharedRoom');
-      }
       if (missing.length) return jsonResponse({ok:false,version:8,code:'FIELDS',personIndex:index,fields:missing});
     }
     const translated = function(map,value) { return Object.prototype.hasOwnProperty.call(map,value) ? map[value] : value; };
@@ -58,7 +53,7 @@ function doPost(e) {
     const submissionId = Utilities.getUuid();
     const rows = data.people.map(function(person,index) {
       person = person || {};
-      const room = person.attendance === 'yes' && person.stay === 'yes' ? person.sharedRoom ? 'Wspólny z Gościem '+person.roomWith : 'Własny pokój' : '';
+      const room = ''; // Dawna kolumna pozostaje pusta; nie zbieramy rodzaju pokoju.
       return [timestamp,safeCell(person.firstName),safeCell(person.lastName),safeCell(translated({yes:'Tak',no:'Nie'},person.attendance)),safeCell(translated(menus,person.menu)),safeCell(translated(stays,person.stay)),safeCell(person.allergies),safeCell(person.notes),submissionId,safeCell(person.email),safeCell(person.phone),room];
     });
     lock.waitLock(20000);

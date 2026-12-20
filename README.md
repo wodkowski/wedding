@@ -59,10 +59,6 @@ Wklej nowy Code.gs, uruchom setup i zaktualizuj istniejące wdrożenie Apps Scri
 
 Bez limitu liczby gości na formularzu. Menu klasyczne i nocleg Tak są wybrane domyślnie. Nocleg ma checkbox „Rezygnuję z noclegu”; zaznaczenie wymaga potwierdzenia w popupie. Escape i Zostaję na noc anulują rezygnację.
 
-Przy zapewnionym noclegu u każdego gościa pojawiają się dwie opcje radiowe: wspólny pokój z wybranym gościem lub własny pokój. Lista pozwala wskazać dowolną osobę z tego zgłoszenia, która korzysta z noclegu. Powiązanie aktualizuje się obustronnie. Po dodaniu drugiego gościa, jeśli oboje nocują, domyślny jest wspólny pokój.
+Formularz zbiera tylko informację o noclegu — domyślnie zapewnionym, z możliwością rezygnacji. Nie ma wyboru pokoju ani przypisywania współlokatorów. Historyczna kolumna „Rodzaj pokoju” pozostaje zachowana; nowe wpisy mają ją pustą.
 
-Wspólny pokój wymaga obecności i noclegu obu osób. Jeśli nocuje tylko jedna, ma własny pokój; opcja wspólnego jest wyszarzona z wyjaśnieniem. U osoby bez noclegu wybór pokoju jest ukryty. Anulowanie popupu rezygnacji nie zmienia wcześniejszego rodzaju pokoju.
-
-Kolumna L w Zgloszenia to Rodzaj pokoju: Wspólny z Gościem 1/2, Własny pokój lub puste pole, jeśli osoba nie nocuje. Obie osoby mają spójne odpowiedzi także w podsumowaniu. Starsze wartości kolumny pozostają w historii bez przeliczania. W Do sprawdzenia powód i status pozostają w M–N.
-
-Wklej aktualny Code.gs, uruchom setup (uaktualni nagłówki), zaktualizuj istniejące wdrożenie i opublikuj stronę. Nowa wersja protokołu 8 wymaga równoczesnej aktualizacji frontendu i skryptu Google. Serwer nie nakłada limitu osób; sprawdza wymagane pola i obustronną zgodność wybranych współlokatorów. Techniczne limity Google Apps Script nadal obowiązują.
+Wklej aktualny Code.gs, uruchom setup (uaktualni nagłówki), zaktualizuj istniejące wdrożenie i opublikuj stronę. Nowa wersja protokołu 8 wymaga równoczesnej aktualizacji frontendu i skryptu Google. Serwer nie nakłada limitu osób; sprawdza wymagane pola. Techniczne limity Google Apps Script nadal obowiązują.
