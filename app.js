@@ -20,7 +20,19 @@
   const stayDialog = document.getElementById('stay-dialog');
   let pendingStayCard = null;
   let stayDeclined = false;
-  let roomMode = 'shared';
+  const roomPartners = new Map();
+  const usesStay = card => valueOf(card,'attendance') === 'yes' && valueOf(card,'stay') === 'yes';
+  function unpair(card) {
+    const partner = roomPartners.get(card);
+    roomPartners.delete(card);
+    if (partner && roomPartners.get(partner) === card) roomPartners.delete(partner);
+  }
+  function pair(card,partner) {
+    unpair(card);
+    if (!partner) return;
+    unpair(partner);
+    roomPartners.set(card,partner); roomPartners.set(partner,card);
+  }
   let pendingReview = null;
   let sending = false;
   const submitButton = form.querySelector('button[type=submit]');
@@ -97,8 +109,10 @@
   }
   function sync() {
     const current = cards();
-    const bothStay = current.length === 2 && current.every(card => valueOf(card,'attendance') === 'yes' && valueOf(card,'stay') === 'yes');
-    addPersonButton.hidden = current.length >= 2;
+    for (const [card,partner] of roomPartners) {
+      if (!current.includes(card) || !current.includes(partner) || !usesStay(card) || !usesStay(partner)) unpair(card);
+    }
+    addPersonButton.hidden = false;
     removePersonButton.hidden = current.length <= 1;
     current.forEach((card,index) => {
       card.querySelector('[data-person-title]').textContent = `Gość ${index+1}`;
@@ -127,20 +141,31 @@
       const stays = attending && valueOf(card,'stay') === 'yes';
       const shared = card.querySelector('[data-field="room"][value="shared"]');
       const own = card.querySelector('[data-field="room"][value="own"]');
+      const candidates = current.filter(other => other !== card && usesStay(other));
+      const partner = roomPartners.get(card);
+      const picker = card.querySelector('[data-room-partner]');
       roomChoice.hidden = current.length < 2 || !stays;
-      shared.disabled = !bothStay;
+      shared.disabled = !stays || !candidates.length;
       own.disabled = !stays;
-      shared.checked = bothStay && roomMode === 'shared';
-      own.checked = !shared.checked;
-      card.querySelector('[data-shared-label]').textContent = `Wspólny pokój z Gościem ${index === 0 ? 2 : 1}`;
-      roomHelp.textContent = current.length < 2 ? 'Wspólny pokój możesz wybrać po dodaniu Gościa 2.' : !bothStay ? `Gość ${index === 0 ? 2 : 1} nie korzysta z noclegu. Otrzymasz własny pokój.` : 'Wybór pokoju automatycznie aktualizuje odpowiedź drugiej osoby.';
+      shared.checked = Boolean(partner);
+      own.checked = !partner;
+      picker.replaceChildren(...candidates.map(other => {
+        const option = document.createElement('option');
+        option.value = other.dataset.key;
+        const name = [valueOf(other,'firstName'),valueOf(other,'lastName')].filter(Boolean).join(' ');
+        option.textContent = 'Gość '+(current.indexOf(other)+1)+(name ? ' — '+name : '');
+        return option;
+      }));
+      if (partner) picker.value = partner.dataset.key;
+      picker.disabled = !partner || !stays;
+      picker.closest('[data-partner-label]').hidden = !partner;
+      card.querySelector('[data-shared-label]').textContent = partner ? 'Wspólny pokój z Gościem '+(current.indexOf(partner)+1) : 'Wspólny pokój';
+      roomHelp.textContent = !candidates.length ? 'Wspólny pokój jest dostępny, gdy inny gość w zgłoszeniu korzysta z noclegu.' : 'Wybierz osobę do wspólnego pokoju. Jej odpowiedź zaktualizuje się automatycznie.';
     });
     const attendees = current.filter(card => valueOf(card,'attendance') === 'yes').length;
     document.getElementById('people-summary').textContent = `Osób w zgłoszeniu: ${current.length} · Potwierdza obecność: ${attendees}`;
   }
   function addPerson(focus=true) {
-    if (cards().length >= 2) return;
-    if (cards().length === 1) roomMode = 'shared';
     const card = document.getElementById('person-template').content.firstElementChild.cloneNode(true);
     card.dataset.key = String(++counter);
     card.querySelectorAll('[data-radio-group]').forEach(group => {
@@ -171,7 +196,9 @@
       markDirty(); card.remove(); sync();
       (cards().at(-1)?.querySelector('input') || addPersonButton).focus();
     });
+    const previous = cards();
     list.append(card);
+    if (previous.length === 1 && usesStay(previous[0])) pair(previous[0],card);
     markDirty(); sync();
     if (focus) field(card,'firstName').focus();
   }
@@ -186,7 +213,13 @@
   });
   function onEdit(event) {
     markDirty();
-    if (event.target.dataset.field === 'room' && event.target.checked) roomMode = event.target.value;
+    if (event.type === 'input' && (event.target.dataset.field === 'room' || event.target.matches('[data-room-partner]'))) return;
+    const card = event.target.closest('.person-card');
+    if (event.target.dataset.field === 'room' && event.target.checked) {
+      const partner = cards().find(other => other !== card && usesStay(other) && !roomPartners.has(other)) || cards().find(other => other !== card && usesStay(other));
+      pair(card,event.target.value === 'shared' ? partner : null);
+    }
+    if (event.target.matches('[data-room-partner]')) pair(card,cards().find(other => other.dataset.key === event.target.value));
     if (event.target.dataset.field === 'stay' && event.target.value === 'no' && event.target.checked) {
       if (event.type === 'change') {
         pendingStayCard = event.target.closest('.person-card');
@@ -204,7 +237,7 @@
     stayDialog.close();
   });
   stayDialog.addEventListener('close',() => {
-    if (stayDeclined) roomMode = 'own';
+    if (stayDeclined && pendingStayCard) unpair(pendingStayCard);
     if (pendingStayCard && !stayDeclined) {
       const yes = field(pendingStayCard,'stay');
       yes.checked = false;
@@ -221,7 +254,9 @@
     return cards().filter(card => !card.hidden).map(card => {
       const data = {};
       card.querySelectorAll('[data-field]').forEach(el => { if (el.dataset.field !== 'room' && !el.disabled && (el.type !== 'radio' || el.checked)) data[el.dataset.field] = el.dataset.field === 'stay' ? valueOf(card,'stay') : el.value; });
-      data.sharedRoom = valueOf(card,'room') === 'shared' && !field(card,'room').disabled;
+      const partner = roomPartners.get(card);
+      data.sharedRoom = Boolean(partner);
+      if (partner) data.roomWith = cards().indexOf(partner)+1;
       return data;
     });
   }
@@ -242,7 +277,7 @@
         ['Telefon',person.phone || 'Nie podano'],
         ['Menu',attending ? menus[person.menu] : 'Nie dotyczy'],
         ['Nocleg',attending ? stays[person.stay] : 'Nie dotyczy'],
-        ['Pokój',attending && person.stay === 'yes' ? person.sharedRoom ? `Wspólny z Gościem ${index === 0 ? 2 : 1}` : 'Własny pokój' : 'Nie dotyczy'],
+        ['Pokój',attending && person.stay === 'yes' ? person.sharedRoom ? `Wspólny z Gościem ${person.roomWith}` : 'Własny pokój' : 'Nie dotyczy'],
         ['Alergie',attending ? person.allergies || 'Brak informacji' : 'Nie dotyczy'],
         ['Uwagi',person.notes || 'Brak']
       ].forEach(([label,value]) => {
@@ -293,13 +328,12 @@
     controls.forEach(el => el.disabled = true);
     submitButton.textContent = 'Zapisujemy wszystkie odpowiedzi…';
     try {
-      const response = await fetch(config.appsScriptUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({version:7,people}),redirect:'follow',signal:AbortSignal.timeout(30000)});
+      const response = await fetch(config.appsScriptUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({version:8,people}),redirect:'follow',signal:AbortSignal.timeout(30000)});
       if (!response.ok) throw new Error('HTTP');
       const result = await response.json();
-      if (result.version !== 7 || result.code === 'VERSION' || result.code === 'SETUP') {
+      if (result.version !== 8 || result.code === 'VERSION' || result.code === 'SETUP') {
         feedback('error','Formularz wymaga aktualizacji skryptu Google przez organizatorów. Nie mamy potwierdzenia zapisu tej grupy.'); return;
       }
-      if (result.code === 'MAX_PEOPLE') { feedback('error','W jednym formularzu można zgłosić maksymalnie dwóch gości.'); return; }
       if (result.code === 'FIELDS') {
         const card = cards()[result.personIndex];
         if (card) (result.fields || []).forEach(name => {

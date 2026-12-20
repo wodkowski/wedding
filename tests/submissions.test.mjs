@@ -83,18 +83,32 @@ test('missing or invalid contact rejects the entire submission',()=>{
   }
 });
 
-test('at most two guests are accepted even when bypassing the page',()=>{
-  const h=harness();assert.equal(h.send([main,invited,main]).code,'MAX_PEOPLE');
-  assert.equal(h.writes,0);assert.equal(h.tables.Zgloszenia.length,1);
+test('many guests append together with one submission ID',()=>{
+  const h=harness();const people=Array.from({length:25},(_,i)=>({...main,firstName:'Gość '+i}));
+  const result=h.send(people);assert.equal(result.ok,true);assert.equal(result.count,25);
+  assert.equal(h.tables.Zgloszenia.length,26);
+  assert.equal(new Set(h.tables.Zgloszenia.slice(1).map(row=>row[8])).size,1);
 });
 test('shared room is stored consistently for both guests when they stay overnight',()=>{
-  const h=harness();assert.equal(h.send([{...main,stay:'yes',sharedRoom:true},{...invited,sharedRoom:true}]).ok,true);
+  const h=harness();assert.equal(h.send([{...main,stay:'yes',sharedRoom:true,roomWith:2},{...invited,sharedRoom:true,roomWith:1}]).ok,true);
   assert.equal(h.tables.Zgloszenia[1][11],'Wspólny z Gościem 2');assert.equal(h.tables.Zgloszenia[2][11],'Wspólny z Gościem 1');
   assert.equal(h.send([{...main,stay:'yes'},{...invited,sharedRoom:false}]).ok,true);
   assert.equal(h.tables.Zgloszenia[4][11],'Własny pokój');
 });
 test('ineligible shared-room requests are rejected without saving either guest',()=>{
-  for(const people of [[main,{...invited,sharedRoom:true}],[{...main,stay:'yes'},{...invited,stay:'no',sharedRoom:true}],[{...main,stay:'yes',sharedRoom:true},invited]]) {
+  for(const people of [[main,{...invited,sharedRoom:true,roomWith:1}],[{...main,stay:'yes'},{...invited,stay:'no',sharedRoom:true}],[{...main,stay:'yes',sharedRoom:true,roomWith:2},invited]]) {
     const h=harness();const result=h.send(people);assert.equal(result.code,'FIELDS');assert.ok(result.fields.includes('sharedRoom'));assert.equal(h.writes,0);
+  }
+});
+
+test('room partners can be any reciprocal pair in a larger submission',()=>{
+  const h=harness();const people=Array.from({length:5},()=>({...invited,sharedRoom:false}));
+  people[1]={...people[1],sharedRoom:true,roomWith:5};people[4]={...people[4],sharedRoom:true,roomWith:2};
+  const result=h.send(people);assert.equal(result.ok,true);
+  assert.equal(h.tables.Zgloszenia[2][11],'Wspólny z Gościem 5');assert.equal(h.tables.Zgloszenia[5][11],'Wspólny z Gościem 2');
+});
+test('invalid room partner indices and nonreciprocal pairs never write rows',()=>{
+  for(const roomWith of [0,-1,1,1.5,999,'2',null]) {
+    const h=harness();assert.equal(h.send([{...invited,sharedRoom:true,roomWith},{...invited,sharedRoom:true,roomWith:1}]).code,'FIELDS');assert.equal(h.writes,0);
   }
 });

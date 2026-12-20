@@ -4,7 +4,7 @@ Strona statyczna do GitHub Pages. Dane pary, datę i adres skryptu Google zmieni
 
 ## Najprostszy formularz
 
-Formularz ma karty „Gość 1”, „Gość 2”… i jeden przycisk **Dodaj osobę**. Jedna wysyłka może zawierać maksymalnie dwie osoby — można dodać jednego dodatkowego gościa. Nie ma kodów, listy zaproszeń, powiązań osób, przypisywania do zaproszeń ani porównywania nazwisk z listą i wykrywania duplikatów. Imię, nazwisko i obecność są wymagane dla każdego gościa. Menu jest wymagane przy potwierdzonej obecności. Nocleg jest zapewniony domyślnie; checkbox pozwala z niego zrezygnować. Dla każdego gościa trzeba podać przynajmniej jedną formę kontaktu: e-mail lub telefon. Można podać oba; jeśli są wpisane, oba muszą mieć poprawny format. Numer telefonu powinien zawierać 7–15 cyfr (może zawierać +, spacje i nawiasy). Alergie i uwagi pozostają opcjonalne. Pola obowiązkowe mają gwiazdkę.
+Formularz ma karty „Gość 1”, „Gość 2”… i jeden przycisk **Dodaj osobę**. Jedna wysyłka może zawierać dowolną liczbę gości — aplikacja nie narzuca limitu. Nie ma kodów, listy zaproszeń, powiązań osób, przypisywania do zaproszeń ani porównywania nazwisk z listą i wykrywania duplikatów. Imię, nazwisko i obecność są wymagane dla każdego gościa. Menu jest wymagane przy potwierdzonej obecności. Nocleg jest zapewniony domyślnie; checkbox pozwala z niego zrezygnować. Dla każdego gościa trzeba podać przynajmniej jedną formę kontaktu: e-mail lub telefon. Można podać oba; jeśli są wpisane, oba muszą mieć poprawny format. Numer telefonu powinien zawierać 7–15 cyfr (może zawierać +, spacje i nawiasy). Alergie i uwagi pozostają opcjonalne. Pola obowiązkowe mają gwiazdkę.
 
 Po kliknięciu „Wyślij wszystkie odpowiedzi” otwiera się podsumowanie danych wszystkich gości. „Wróć do edycji” lub Escape zamyka je bez zapisu i bez utraty danych. Dopiero „Zatwierdź i wyślij” wysyła dane do arkusza. Wysyłanie blokuje przyciski, aby nie wykonać dwóch żądań równocześnie.
 
@@ -49,7 +49,7 @@ Do 20 formularzy i do 100 osób w 5 minut zgłoszenia trafiają normalnie do gł
 - `node --test tests/*.test.mjs` → testy dopisywania, powtórzeń, wymaganych i opcjonalnych odpowiedzi, daty i zachowania historii.
 - `node tests/mock-preview.mjs` → http://127.0.0.1:4180, lokalny test z arkuszem w pamięci. Nie wysyła nic do Google. Nie wdrażaj tego serwera jako backendu produkcyjnego.
 
-GitHub Pages: gałąź `main`, folder `/(root)`. Zdjęcia i część treści są nadal przykładowe. Przed wysłaniem strony gościom uzupełnij datę, miejsca, kontakt i informację o wykorzystaniu danych.
+GitHub Pages: gałąź `main`, folder `/(root)`. Strona wykorzystuje zdjęcie z zaproszenia w `assets/photos/` i styl zaproszeń w `invitation.css`. Ślub: 12 czerwca 2027, godz. 16:45, Pałac Alexandrinum. Termin odpowiedzi: 15 kwietnia 2027. Kroje Cormorant SC / Cormorant Garamond oraz kaligrafia Allura nawiązują do zaproszeń; dokładny krój można podmienić po otrzymaniu nazwy lub pliku fontu.
 
 ## Aktualizacja pól kontaktowych
 
@@ -57,12 +57,12 @@ Wklej nowy Code.gs, uruchom setup i zaktualizuj istniejące wdrożenie Apps Scri
 
 ## Nocleg i wybór pokoju
 
-Maksymalnie dwóch gości na formularzu. Menu klasyczne i nocleg Tak są wybrane domyślnie. Nocleg ma checkbox „Rezygnuję z noclegu”; zaznaczenie wymaga potwierdzenia w popupie. Escape i Zostaję na noc anulują rezygnację.
+Bez limitu liczby gości na formularzu. Menu klasyczne i nocleg Tak są wybrane domyślnie. Nocleg ma checkbox „Rezygnuję z noclegu”; zaznaczenie wymaga potwierdzenia w popupie. Escape i Zostaję na noc anulują rezygnację.
 
-Przy zapewnionym noclegu u każdego gościa pojawiają się dwie opcje radiowe: wspólny pokój z drugą osobą lub własny pokój. Zmiana rodzaju pokoju u jednej osoby automatycznie ustawia ten sam wariant u drugiej. Po dodaniu drugiego gościa, jeśli oboje nocują, domyślny jest wspólny pokój.
+Przy zapewnionym noclegu u każdego gościa pojawiają się dwie opcje radiowe: wspólny pokój z wybranym gościem lub własny pokój. Lista pozwala wskazać dowolną osobę z tego zgłoszenia, która korzysta z noclegu. Powiązanie aktualizuje się obustronnie. Po dodaniu drugiego gościa, jeśli oboje nocują, domyślny jest wspólny pokój.
 
 Wspólny pokój wymaga obecności i noclegu obu osób. Jeśli nocuje tylko jedna, ma własny pokój; opcja wspólnego jest wyszarzona z wyjaśnieniem. U osoby bez noclegu wybór pokoju jest ukryty. Anulowanie popupu rezygnacji nie zmienia wcześniejszego rodzaju pokoju.
 
 Kolumna L w Zgloszenia to Rodzaj pokoju: Wspólny z Gościem 1/2, Własny pokój lub puste pole, jeśli osoba nie nocuje. Obie osoby mają spójne odpowiedzi także w podsumowaniu. Starsze wartości kolumny pozostają w historii bez przeliczania. W Do sprawdzenia powód i status pozostają w M–N.
 
-Wklej aktualny Code.gs, uruchom setup (uaktualni nagłówki), zaktualizuj istniejące wdrożenie i opublikuj stronę. Nowa wersja protokołu 7 wymaga równoczesnej aktualizacji frontendu i skryptu Google. Serwer sprawdza limit dwóch osób i zgodność wspólnego pokoju.
+Wklej aktualny Code.gs, uruchom setup (uaktualni nagłówki), zaktualizuj istniejące wdrożenie i opublikuj stronę. Nowa wersja protokołu 8 wymaga równoczesnej aktualizacji frontendu i skryptu Google. Serwer nie nakłada limitu osób; sprawdza wymagane pola i obustronną zgodność wybranych współlokatorów. Techniczne limity Google Apps Script nadal obowiązują.

@@ -24,10 +24,9 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
     const data = JSON.parse(e.postData.contents);
-    if (data.version !== 7) return jsonResponse({ok:false,version:7,code:'VERSION'});
+    if (data.version !== 8) return jsonResponse({ok:false,version:8,code:'VERSION'});
     // Sprawdzamy tylko wymagane odpowiedzi. Nie sprawdzamy listy gości ani powtórzeń.
     if (!Array.isArray(data.people) || !data.people.length) throw new Error('Missing rows');
-    if (data.people.length > 2) return jsonResponse({ok:false,version:7,code:'MAX_PEOPLE'});
     const menus = {classic:'Klasyczne',vegetarian:'Wegetariańskie',vegan:'Wegańskie',child:'Dziecięce'};
     const stays = {yes:'Tak',no:'Nie',unsure:'Jeszcze nie wiem'};
     for (let index = 0; index < data.people.length; index++) {
@@ -48,22 +47,25 @@ function doPost(e) {
         if (!Object.prototype.hasOwnProperty.call(stays,person.stay)) missing.push('stay');
       }
       if (person.sharedRoom != null && typeof person.sharedRoom !== 'boolean') missing.push('sharedRoom');
-      if (person.sharedRoom === true && (data.people.length !== 2 || !data.people.every(function(p) { return p.attendance === 'yes' && p.stay === 'yes' && p.sharedRoom === true; }))) missing.push('sharedRoom');
-      if (missing.length) return jsonResponse({ok:false,version:7,code:'FIELDS',personIndex:index,fields:missing});
+      if (person.sharedRoom === true) {
+        const partner = Number.isInteger(person.roomWith) ? data.people[person.roomWith-1] : null;
+        if (!partner || person.roomWith === index+1 || person.attendance !== 'yes' || person.stay !== 'yes' || partner.attendance !== 'yes' || partner.stay !== 'yes' || partner.sharedRoom !== true || partner.roomWith !== index+1) missing.push('sharedRoom');
+      }
+      if (missing.length) return jsonResponse({ok:false,version:8,code:'FIELDS',personIndex:index,fields:missing});
     }
     const translated = function(map,value) { return Object.prototype.hasOwnProperty.call(map,value) ? map[value] : value; };
     const timestamp = Utilities.formatDate(new Date(),'Europe/Warsaw','yyyy-MM-dd HH:mm:ss');
     const submissionId = Utilities.getUuid();
     const rows = data.people.map(function(person,index) {
       person = person || {};
-      const room = person.attendance === 'yes' && person.stay === 'yes' ? person.sharedRoom ? 'Wspólny z Gościem '+(index === 0 ? 2 : 1) : 'Własny pokój' : '';
+      const room = person.attendance === 'yes' && person.stay === 'yes' ? person.sharedRoom ? 'Wspólny z Gościem '+person.roomWith : 'Własny pokój' : '';
       return [timestamp,safeCell(person.firstName),safeCell(person.lastName),safeCell(translated({yes:'Tak',no:'Nie'},person.attendance)),safeCell(translated(menus,person.menu)),safeCell(translated(stays,person.stay)),safeCell(person.allergies),safeCell(person.notes),submissionId,safeCell(person.email),safeCell(person.phone),room];
     });
     lock.waitLock(20000);
     const id = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
-    if (!id) return jsonResponse({ok:false,version:7,code:'SETUP'});
+    if (!id) return jsonResponse({ok:false,version:8,code:'SETUP'});
     const book = SpreadsheetApp.openById(id);
-    if (!book.getSheetByName(RESPONSE_SHEET)) return jsonResponse({ok:false,version:7,code:'SETUP'});
+    if (!book.getSheetByName(RESPONSE_SHEET)) return jsonResponse({ok:false,version:8,code:'SETUP'});
     const route = routeSubmission_(rows.length,Date.now());
     const sheet = route.review ? ensureSheet_(book,REVIEW_SHEET,REVIEW_HEADERS) : book.getSheetByName(RESPONSE_SHEET);
     sheet.getRange(1,1,1,route.review ? REVIEW_HEADERS.length : ANSWER_HEADERS.length).setValues([route.review ? REVIEW_HEADERS : ANSWER_HEADERS]);
@@ -72,9 +74,9 @@ function doPost(e) {
     SpreadsheetApp.flush();
     // Błąd panelu stanu nie może zmienić udanego zapisu w komunikat porażki.
     try { updateProtectionStatus_(book); } catch (statusError) { console.warn('Nie udało się odświeżyć panelu ochrony.'); }
-    return jsonResponse({ok:true,version:7,count:rows.length,submissionId:submissionId});
+    return jsonResponse({ok:true,version:8,count:rows.length,submissionId:submissionId});
   } catch (error) {
-    return jsonResponse({ok:false,version:7,code:'SAVE'});
+    return jsonResponse({ok:false,version:8,code:'SAVE'});
   } finally { if (lock.hasLock()) lock.releaseLock(); }
 }
 function jsonResponse(value) { return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON); }

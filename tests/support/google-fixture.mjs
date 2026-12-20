@@ -43,5 +43,5 @@ export function harness() {
     ContentService:{MimeType:{JSON:'json'},createTextOutput:value=>({setMimeType:()=>JSON.parse(value)})}
   });
   vm.runInContext(readFileSync(new URL('../../google-apps-script/Code.gs',import.meta.url),'utf8'),context);
-  return {setProtection:patch=>vm.runInContext('Object.assign(PROTECTION,'+JSON.stringify(patch)+')',context),tables,context,dateCalls,properties,copies,triggers,cloud,get writes(){return writes;},advance:ms=>{now+=ms;},selectRows:(first,last=first)=>{selection={getSheet:()=>sheet('Do sprawdzenia'),getRow:()=>first,getLastRow:()=>last};},send:(people=[main],extra={})=>context.doPost({postData:{contents:JSON.stringify({version:7,people,...extra})}})};
+  return {setProtection:patch=>vm.runInContext('Object.assign(PROTECTION,'+JSON.stringify(patch)+')',context),tables,context,dateCalls,properties,copies,triggers,cloud,get writes(){return writes;},advance:ms=>{now+=ms;},selectRows:(first,last=first)=>{selection={getSheet:()=>sheet('Do sprawdzenia'),getRow:()=>first,getLastRow:()=>last};},send:(people=[main],extra={})=>context.doPost({postData:{contents:JSON.stringify({version:8,people,...extra})}})};
 }
