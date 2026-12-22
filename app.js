@@ -71,7 +71,8 @@
   }
   document.getElementById('feedback-close').addEventListener('click',() => dialog.close());
   function updateFieldError(el) {
-    const invalid = !el.disabled && el.willValidate && !el.validity.valid;
+    if (el.disabled) delete el.dataset.serverError;
+    const invalid = !el.disabled && (el.dataset.serverError === 'true' || el.willValidate && !el.validity.valid);
     const group = el.type === 'radio' ? el.closest('[data-radio-group]') : null;
     const message = document.getElementById(`${group ? group.id : el.id}-error`);
     const targets = group ? group.querySelectorAll(`[data-field="${el.dataset.field}"]`) : [el];
@@ -83,7 +84,7 @@
     if (group) group.classList.toggle('is-error',invalid);
     if (message) {
       message.hidden = !invalid;
-      message.textContent = invalid ? (group ? 'Wybierz jedną z odpowiedzi' : el.validity.customError ? el.validationMessage : el.required && !el.value.trim() ? 'Pole nie może być puste' : el.validationMessage) : '';
+      message.textContent = invalid ? (el.dataset.serverError === 'true' ? 'Sprawdź poprawność tego pola.' : group ? 'Wybierz jedną z odpowiedzi' : el.validity.customError ? el.validationMessage : el.required && !el.value.trim() ? 'Pole nie może być puste' : el.validationMessage) : '';
     }
   }
   // Zdarzenie invalid nie bąbelkuje: przechwytujemy je dla wszystkich pól i kart.
@@ -168,6 +169,7 @@
   });
   function onEdit(event) {
     markDirty();
+    delete event.target.dataset.serverError;
     if (event.target.dataset.field === 'stay' && event.target.value === 'no' && event.target.checked) {
       if (event.type === 'change') {
         pendingStayCard = event.target.closest('.person-card');
@@ -206,7 +208,7 @@
   }
   function showReview(people) {
     const menus = {classic:'Klasyczne (z mięsem)',vegetarian:'Wegetariańskie',vegan:'Wegańskie',child:'Dziecięce'};
-    const stays = {yes:'Tak',no:'Nie',unsure:'Jeszcze nie wiem'};
+    const stays = {yes:'Tak',no:'Nie'};
     const content = document.createDocumentFragment();
     people.forEach((person,index) => {
       const card = document.createElement('article');
@@ -259,6 +261,8 @@
   async function sendPeople(people) {
     if (sending) return;
     sending = true;
+    form.querySelectorAll('[data-server-error]').forEach(el => delete el.dataset.serverError);
+    form.querySelectorAll('.field-error').forEach(el => { el.hidden = true; el.textContent = ''; });
     form.querySelectorAll('.is-error').forEach(el => { el.classList.remove('is-error'); el.removeAttribute('aria-invalid'); });
     form.querySelectorAll('.is-saved').forEach(el => el.classList.remove('is-saved'));
     saved = false;
@@ -281,7 +285,7 @@
         const card = cards()[result.personIndex];
         if (card) (result.fields || []).forEach(name => {
           const el = field(card,name);
-          if (el) { el.classList.add('is-error'); el.setAttribute('aria-invalid','true'); }
+          if (el) el.dataset.serverError = 'true';
         });
         feedback('error',`Gość ${result.personIndex+1}: uzupełnij wymagane odpowiedzi i podaj przynajmniej e-mail lub telefon. Przy potwierdzonej obecności wybierz menu i nocleg.`);
         return;
@@ -309,6 +313,7 @@
       controls.forEach((el,index) => el.disabled = previousDisabled[index]);
       submitButton.textContent = originalText;
       sync();
+      form.querySelectorAll('[data-server-error]').forEach(updateFieldError);
     }
   }
   addPerson(false);

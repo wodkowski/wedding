@@ -28,7 +28,7 @@ function doPost(e) {
     // Sprawdzamy tylko wymagane odpowiedzi. Nie sprawdzamy listy gości ani powtórzeń.
     if (!Array.isArray(data.people) || !data.people.length) throw new Error('Missing rows');
     const menus = {classic:'Klasyczne',vegetarian:'Wegetariańskie',vegan:'Wegańskie',child:'Dziecięce'};
-    const stays = {yes:'Tak',no:'Nie',unsure:'Jeszcze nie wiem'};
+    const stays = {yes:'Tak',no:'Nie'};
     for (let index = 0; index < data.people.length; index++) {
       const person = data.people[index] || {};
       const missing = [];

@@ -14,7 +14,7 @@ export function harness() {
     getName:()=>name,getLastRow:()=>tables[name].length,
     getDataRange:()=>({getValues:()=>tables[name].map(row=>row.slice())}),
     appendRow:row=>tables[name].push(row),setFrozenRows(){},insertColumnsAfter:(column,count)=>tables[name].forEach(row=>row.splice(column,0,...Array(count).fill(''))),
-    getRange:(r,c)=>({getValue:()=>tables[name][r-1]?.[c-1],setValues:rows=>{writes++;rows.forEach((row,i)=>{tables[name][r-1+i]||=[];row.forEach((value,j)=>{tables[name][r-1+i][c-1+j]=value;});});}})
+    getRange:(r,c)=>({getValue:()=>tables[name][r-1]?.[c-1],setValues:rows=>{if(cloud.failWrite && name==='Zgloszenia' && r>1)throw Error('Sheet write unavailable');if(cloud.failStatus && name==='Ochrona')throw Error('Status unavailable');writes++;rows.forEach((row,i)=>{tables[name][r-1+i]||=[];row.forEach((value,j)=>{tables[name][r-1+i][c-1+j]=value;});});}})
   });
   const book={getId:()=> 'book',getSheetByName:sheet,insertSheet:name=>{tables[name]=[];return sheet(name);},getActiveRange:()=>selection};
   const folder={getId:()=> 'folder1'};
@@ -26,7 +26,7 @@ export function harness() {
   };
   const context=vm.createContext({
     Date:ClockDate,console,
-    LockService:{getScriptLock:()=>({waitLock:()=>{if(held)throw Error('Nested lock');held=true;},hasLock:()=>held,releaseLock:()=>{held=false;}})},
+    LockService:{getScriptLock:()=>({waitLock:()=>{if(cloud.failLock)throw Error('Lock timed out');if(held)throw Error('Nested lock');held=true;},hasLock:()=>held,releaseLock:()=>{held=false;}})},
     PropertiesService:{getScriptProperties:()=>({getProperty:key=>properties.get(key)||null,setProperty:(key,value)=>properties.set(key,value)})},
     SpreadsheetApp:{openById:()=>book,getActiveSpreadsheet:()=>book,flush(){}},
     Utilities:{getUuid:randomUUID,formatDate},
