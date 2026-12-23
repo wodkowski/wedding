@@ -59,3 +59,9 @@ Tryby awarii są dostępne wyłącznie w lokalnym serwerze testowym przez `?scen
 ## Granice weryfikacji
 
 Testy lokalne sprawdzają logikę zapisu i reakcje interfejsu. Nie zastępują kontroli uprawnień, dostępności ani limitów działającego wdrożenia Google. W tej serii nie wykonano nowego zgłoszenia na produkcji.
+
+## Kontrola zawijania i odstępów w tekstach
+
+Sprawdzono wszystkie bloki tekstowe strony, rozwinięte FAQ, formularz, menu i kontakty przy szerokościach 320, 390, 650, 651, 768, 1100, 1101, 1280 oraz 1920 px. Brak sklejonych słów przy ukrywaniu podziałów linii i brak poziomego przepełnienia tekstu. Poprawiono odstępy po ręcznych podziałach linii i naturalne zawijanie akapitu przy formularzu. Ikony FAQ mają własne miejsce, również po rozwinięciu pytania.
+
+Popup noclegu, podsumowanie z bardzo długim nazwiskiem i wielowierszowymi uwagami, potwierdzenie zapisu, odmowę obecności oraz komunikat awarii sprawdzono przy 320, 650 i 1280 px. Teksty mieszczą się w oknach i zawijają się prawidłowo. Wysyłki podczas tej kontroli trafiły wyłącznie do lokalnego arkusza testowego.
